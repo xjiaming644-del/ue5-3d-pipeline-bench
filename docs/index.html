@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>API1 Interactive Lab — Autonomous 3D &amp; UE5 Verification Harness</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --surface: #121821;
+      --surface-2: #17202c;
+      --border: #253244;
+      --text: #e6edf3;
+      --muted: #93a4b8;
+      --accent: #4cc2ff;
+      --ok: #3fb950;
+      --warn: #d29922;
+      --fail: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: radial-gradient(circle at top right, #132032 0%, var(--bg) 52%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 48px 24px 72px; }
+    .eyebrow {
+      display: inline-block;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid rgba(76, 194, 255, 0.35);
+      background: rgba(76, 194, 255, 0.08);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: clamp(28px, 4.4vw, 44px); line-height: 1.15; margin: 0 0 14px; letter-spacing: -0.02em; }
+    .lead { max-width: 760px; color: var(--muted); font-size: 16px; margin: 0 0 26px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 40px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--surface);
+    }
+    .btn.primary { background: var(--accent); color: #06101a; border-color: var(--accent); }
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px;
+      margin-bottom: 42px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .metric-val { font-size: 28px; font-weight: 700; color: var(--text); line-height: 1.1; }
+    .metric-val.ok { color: var(--ok); }
+    .metric-lbl { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    h2 { font-size: 20px; margin: 38px 0 14px; letter-spacing: -0.01em; }
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .stage {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .stage-num { font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
+    .stage h3 { margin: 6px 0; font-size: 15px; }
+    .stage p { margin: 0; font-size: 13px; color: var(--muted); }
+    .failures {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .fail-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--fail);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .fail-card code {
+      display: inline-block;
+      font-size: 12px;
+      color: #ff9c95;
+      background: rgba(248, 81, 73, 0.12);
+      padding: 2px 7px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+    .fail-card p { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+    .fail-card strong { color: var(--text); }
+    .note {
+      margin-top: 24px;
+      padding: 16px 18px;
+      border-radius: 10px;
+      border: 1px solid rgba(210, 153, 34, 0.4);
+      background: rgba(210, 153, 34, 0.08);
+      font-size: 13px;
+      color: #e6d39a;
+    }
+    pre {
+      background: #080c11;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 13px;
+      color: #c9d1d9;
+    }
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <span class="eyebrow">API1 Interactive Lab · Deterministic Verification Harness</span>
+    <h1>Autonomous 3D Asset &amp; UE5 Pipeline Verification</h1>
+    <p class="lead">
+      A zero-dependency CLI testbench and sanitized telemetry archive capturing real multi-iteration
+      failures across concept generation, Tripo/Blender mesh processing, and Unreal Engine 5 PIE walkthroughs,
+      hinge collision sweeps, MRQ rendering, and SHA-256 rollback transactions.
+    </p>
+
+    <div class="actions">
+      <a class="btn primary" href="https://github.com/xjiaming644-del/ue5-3d-pipeline-bench">View GitHub Repository</a>
+      <a class="btn" href="https://github.com/xjiaming644-del/ue5-3d-pipeline-bench/actions">Inspect CI Runs</a>
+      <a class="btn" href="https://api1.shop">Concept Gen Studio (api1.shop)</a>
+      <a class="btn" href="mailto:jiamin@api1.shop">jiamin@api1.shop</a>
+    </div>
+
+    <section class="metrics" aria-label="Verified pipeline metrics">
+      <div class="card"><div class="metric-val">21</div><div class="metric-lbl">UE5 Level Iterations (v15 → v21)</div></div>
+      <div class="card"><div class="metric-val">6,852</div><div class="metric-lbl">Verified Scene Actors (v21)</div></div>
+      <div class="card"><div class="metric-val ok">12 / 12</div><div class="metric-lbl">Door Sweep Checks CLEAR</div></div>
+      <div class="card"><div class="metric-val ok">26 / 26</div><div class="metric-lbl">PIE Waypoints Passed</div></div>
+      <div class="card"><div class="metric-val ok">0</div><div class="metric-lbl">Fall Samples (41.51 s Walk)</div></div>
+      <div class="card"><div class="metric-val ok">8 / 8</div><div class="metric-lbl">Deterministic CI Assertions</div></div>
+    </section>
+
+    <h2>End-to-End Autonomous Loop</h2>
+    <section class="pipeline">
+      <div class="stage">
+        <div class="stage-num">Stage 01</div>
+        <h3>Concept Reference Gen</h3>
+        <p>Multi-view scene and prop concept frames generated via <strong>api1.shop</strong> (image/video workflow).</p>
+      </div>
+      <div class="stage">
+        <div class="stage-num">Stage 02</div>
+        <h3>3D Mesh &amp; UV Gate</h3>
+        <p>Tripo / Sculta / headless Blender checks for watertightness, non-manifold edges, scale (1 m = 100 cm), and UV stretch.</p>
+      </div>
+      <div class="stage">
+        <div class="stage-num">Stage 03</div>
+        <h3>UE5 PIE &amp; Hinge Sweep</h3>
+        <p>Automated capsule sweeps (35 cm × 90 cm), <code>BLOCK → CLEAR → BLOCK</code> hinge invariant, and MRQ 1080p capture.</p>
+      </div>
+      <div class="stage">
+        <div class="stage-num">Stage 04</div>
+        <h3>Rollback &amp; Telemetry</h3>
+        <p>Binary patch reconstruction, native rollback SHA-256 verification, and structured JSON failure telemetry.</p>
+      </div>
+    </section>
+
+    <h2>Observed Real-World Failure Telemetry</h2>
+    <section class="failures">
+      <div class="fail-card">
+        <code>UE_NULLRHI_MATERIAL_RECOMPILE</code>
+        <p><strong>v18 · headless_commandlet:</strong> Exited <code>-1</code> because <code>recompile_material</code> is unavailable under <code>-nullrhi</code>. Mitigated by saving materials and deferring compilation to MRQ with an active RHI.</p>
+      </div>
+      <div class="fail-card">
+        <code>MINGIT_SHELL_ROLLBACK_EXIT_127</code>
+        <p><strong>v20 · binary_rollback:</strong> Minimal POSIX <code>sh.exe</code> lacked <code>dirname</code>, <code>cp</code>, and <code>chmod</code>. Replaced with a native PowerShell rollback helper verified by SHA-256 restoration.</p>
+      </div>
+      <div class="fail-card">
+        <code>PATCH_RECONSTRUCT_PATH_MISMATCH</code>
+        <p><strong>v20 · diff_reconstruction:</strong> Root-level <code>git apply --check</code> exited <code>1</code> due to missing target level path. Resolved by reconstructing inside an isolated scratch directory.</p>
+      </div>
+      <div class="fail-card">
+        <code>CONCURRENT_EDITOR_GPU_CONTAMINATION</code>
+        <p><strong>v20–v21 · gpu_telemetry:</strong> A concurrent <code>UnrealEditor</code> process contaminated system GPU util (71%/95%) and memory (~5949 MiB). Explicitly flagged non-attributable.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <strong>Explicitly Unmeasured Items (Honest Telemetry):</strong> Isolated per-map FPS, GPU frame time,
+      dedicated VRAM budget, multiplayer replication budget, and runtime player input bindings for remaining static doors/windows.
+    </div>
+
+    <h2>Reproduce Locally</h2>
+    <pre><code>git clone https://github.com/xjiaming644-del/ue5-3d-pipeline-bench.git
+cd ue5-3d-pipeline-bench
+python verify/run_suite.py --strict</code></pre>
+
+    <footer>
+      <span>© 2026 Jiamin · API1 Interactive Lab · MIT License</span>
+      <span>Contact: <a href="mailto:jiamin@api1.shop">jiamin@api1.shop</a></span>
+    </footer>
+  </main>
+</body>
+</html>
