@@ -1,0 +1,187 @@
+{
+  "schema_version": "1.0.0",
+  "project_label": "courtyard_scene_v15_to_v21",
+  "description": "Sanitized real-world telemetry from 21 iterative UE5 + Tripo/Blender courtyard scene revisions (all internal asset names and local paths removed).",
+  "iteration_history": [
+    {
+      "revision": "courtyard_v15_baseline",
+      "actors": 6627,
+      "changes": "Baseline verified UE5 level snapshot prior to batch material and prop refinement.",
+      "door_sweeps": "12/12 CLEAR",
+      "waypoints": "26/26 ok",
+      "fall_samples": 0
+    },
+    {
+      "revision": "courtyard_v19",
+      "actors": 6818,
+      "changes": "Added 277 detail actors, rematerialed 1872 compatible mesh components, batched 3 groups, removed 86 redundant actors.",
+      "door_sweeps": "12/12 CLEAR",
+      "waypoints": "26/26 ok",
+      "walk_rows": 1378,
+      "walk_duration_s": 41.424,
+      "fall_samples": 0,
+      "rollback_verified": true,
+      "patch_reconstruct_verified": true,
+      "mrq_render_exit": 0
+    },
+    {
+      "revision": "courtyard_v20",
+      "actors": 6850,
+      "changes": "Added 32 segmented roof ridge tile actors; disabled cast_shadow on 71 distant foliage actors beyond 7000 cm radius.",
+      "door_sweeps": "12/12 CLEAR",
+      "waypoints": "26/26 ok",
+      "walk_rows": 1343,
+      "walk_duration_s": 41.195,
+      "fall_samples": 0,
+      "rollback_verified": true,
+      "patch_reconstruct_verified": true,
+      "mrq_frames_png": 63,
+      "mrq_resolution": "1920x1080",
+      "mrq_render_exit": 0
+    },
+    {
+      "revision": "courtyard_v21",
+      "actors": 6852,
+      "changes": "Converted MainGate leaves to pivot hinges (0 deg closed / +/-79 deg open) while preserving BlockAll collision.",
+      "capsule_radius_cm": 35.0,
+      "capsule_half_height_cm": 90.0,
+      "hinge_sweep": {
+        "closed": "BLOCK",
+        "open": "CLEAR",
+        "reclosed": "BLOCK"
+      },
+      "door_sweeps": "12/12 CLEAR",
+      "waypoints": "26/26 ok",
+      "walk_rows": 1343,
+      "walk_duration_s": 41.51,
+      "fall_samples": 0,
+      "rollback_verified": true,
+      "patch_reconstruct_verified": true
+    }
+  ],
+  "observed_failure_telemetry": [
+    {
+      "code": "UE_NULLRHI_MATERIAL_RECOMPILE",
+      "revision": "courtyard_v18",
+      "stage": "headless_commandlet",
+      "symptom": "Commandlet exited with code -1 because recompile_material is unavailable under -nullrhi.",
+      "mitigation": "Save materials cleanly and allow Movie Render Queue (MRQ) with an active RHI to compile them before capture."
+    },
+    {
+      "code": "MINGIT_SHELL_ROLLBACK_EXIT_127",
+      "revision": "courtyard_v20",
+      "stage": "binary_rollback",
+      "symptom": "Minimal POSIX sh.exe exited 127 because dirname, cp, and chmod were absent.",
+      "mitigation": "Replaced shell rollback helper with native PowerShell rollback script and verified exact SHA-256 restoration."
+    },
+    {
+      "code": "PATCH_RECONSTRUCT_PATH_MISMATCH",
+      "revision": "courtyard_v20",
+      "stage": "diff_reconstruction",
+      "symptom": "Root-level git apply --check exited 1 because the target level filename did not exist at the repo root.",
+      "mitigation": "Reconstructed the binary patch inside an isolated scratch directory against the baseline copy and asserted matching SHA-256."
+    },
+    {
+      "code": "CONCURRENT_EDITOR_GPU_CONTAMINATION",
+      "revision": "courtyard_v20_to_v21",
+      "stage": "gpu_telemetry",
+      "symptom": "Another running UnrealEditor process contaminated system-wide GPU utilization (71% / 95%) and GPU memory (~5949 MiB) samples.",
+      "mitigation": "Flagged GPU samples as non-attributable and explicitly classified FPS, GPU frame time, VRAM, and multiplayer budget as unmeasured."
+    }
+  ],
+  "unmeasured_items": [
+    "Isolated per-map FPS",
+    "GPU frame time",
+    "Dedicated VRAM budget",
+    "Multiplayer replication budget",
+    "Runtime player input binding for remaining static doors/windows"
+  ],
+  "transaction_cases": [
+    {
+      "id": "ue5_pie_pass_courtyard_v21",
+      "kind": "ue5_transaction",
+      "description": "Real downsampled courtyard_v21 PIE walkthrough CSV (79 rows, waypoints 0..16), hinge state-machine sweep, and SHA-256 rollback invariant.",
+      "trace_csv_file": "sample_pie_walk.csv",
+      "expected_waypoints": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+      "max_fall_samples": 0,
+      "min_arm_cm": 80.0,
+      "hinge_sweep": {
+        "closed": "BLOCK",
+        "open": "CLEAR",
+        "reclosed": "BLOCK"
+      },
+      "door_sweeps": {
+        "total": 12,
+        "clear": 12
+      },
+      "hashes": {
+        "baseline": "sha256_baseline_v20",
+        "modified": "sha256_modified_v21",
+        "rollback": "sha256_baseline_v20",
+        "reconstructed": "sha256_modified_v21"
+      },
+      "expected_status": "PASS",
+      "expected_failure_codes": []
+    },
+    {
+      "id": "ue5_pie_fail_fall_and_stuck_hinge",
+      "kind": "ue5_transaction",
+      "description": "Synthetic regression: character falls through geometry, hinge stays BLOCK when open, and final waypoint is missing.",
+      "inline_csv": "t,index,x,y,z,speed,arm,fall,yaw\n0.0,0,0,0,95,0,320,0,0\n0.5,1,100,0,95,500,320,0,0\n1.0,1,200,0,-40,500,300,1,0\n",
+      "expected_waypoints": [0, 1, 2],
+      "max_fall_samples": 0,
+      "min_arm_cm": 80.0,
+      "hinge_sweep": {
+        "closed": "BLOCK",
+        "open": "BLOCK",
+        "reclosed": "BLOCK"
+      },
+      "door_sweeps": {
+        "total": 12,
+        "clear": 11
+      },
+      "hashes": {
+        "baseline": "sha256_base",
+        "modified": "sha256_mod",
+        "rollback": "sha256_base",
+        "reconstructed": "sha256_mod"
+      },
+      "expected_status": "FAIL",
+      "expected_failure_codes": [
+        "DOOR_SWEEP_BLOCKED",
+        "FALL_DETECTED",
+        "HINGE_INVARIANT_BROKEN",
+        "INCOMPLETE_WAYPOINTS"
+      ]
+    },
+    {
+      "id": "ue5_tx_fail_rollback_mismatch",
+      "kind": "ue5_transaction",
+      "description": "Synthetic regression: rollback output digest diverges from baseline and patch reconstruction fails to match modified artifact.",
+      "inline_csv": "t,index,x,y,z,speed,arm,fall,yaw\n0.0,0,0,0,95,0,320,0,0\n0.5,1,120,0,95,480,320,0,0\n",
+      "expected_waypoints": [0, 1],
+      "max_fall_samples": 0,
+      "min_arm_cm": 80.0,
+      "hinge_sweep": {
+        "closed": "BLOCK",
+        "open": "CLEAR",
+        "reclosed": "BLOCK"
+      },
+      "door_sweeps": {
+        "total": 12,
+        "clear": 12
+      },
+      "hashes": {
+        "baseline": "sha256_base_expected",
+        "modified": "sha256_mod_expected",
+        "rollback": "sha256_corrupted_rollback",
+        "reconstructed": "sha256_corrupted_patch"
+      },
+      "expected_status": "FAIL",
+      "expected_failure_codes": [
+        "PATCH_HASH_MISMATCH",
+        "ROLLBACK_HASH_MISMATCH"
+      ]
+    }
+  ]
+}
