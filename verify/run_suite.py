@@ -17,6 +17,7 @@ if str(VERIFY_DIR) not in sys.path:
 
 from mesh_check import evaluate_obj_text  # noqa: E402
 from motion_check import evaluate_motion_dict  # noqa: E402
+from pie_trace_check import evaluate_ue5_transaction  # noqa: E402
 
 
 def _export_fixtures(cases: list[dict[str, Any]], out_dir: Path) -> None:
@@ -35,7 +36,13 @@ def main() -> int:
         "--suite",
         type=Path,
         default=REPO_ROOT / "benchmarks" / "suite_cases.json",
-        help="Path to suite definition JSON",
+        help="Path to mesh/motion suite definition JSON",
+    )
+    parser.add_argument(
+        "--telemetry-suite",
+        type=Path,
+        default=REPO_ROOT / "benchmarks" / "ue5_iteration_telemetry.json",
+        help="Path to sanitized UE5 PIE/transaction telemetry JSON",
     )
     parser.add_argument(
         "--report",
@@ -48,25 +55,35 @@ def main() -> int:
     args = parser.parse_args()
 
     suite = json.loads(args.suite.read_text(encoding="utf-8"))
-    cases: list[dict[str, Any]] = suite["cases"]
+    cases: list[dict[str, Any]] = list(suite["cases"])
 
     if args.export_fixtures:
         _export_fixtures(cases, args.export_fixtures)
 
+    telemetry_dir = args.telemetry_suite.parent
+    failure_taxonomy: list[dict[str, Any]] = []
+    if args.telemetry_suite.exists():
+        ue5_data = json.loads(args.telemetry_suite.read_text(encoding="utf-8"))
+        cases.extend(ue5_data.get("transaction_cases", []))
+        failure_taxonomy = ue5_data.get("observed_failure_telemetry", [])
+
     results: list[dict[str, Any]] = []
     matched_count = 0
 
-    print(f"{'CASE ID':<36} {'KIND':<7} {'EXPECT':<6} {'ACTUAL':<6} {'MATCH':<5} FAILURE CODES")
-    print("-" * 100)
+    print(f"{'CASE ID':<38} {'KIND':<15} {'EXPECT':<6} {'ACTUAL':<6} {'MATCH':<5} FAILURE CODES")
+    print("-" * 112)
 
     for case in cases:
+        kind = case["kind"]
         thresholds = case.get("thresholds", {})
-        if case["kind"] == "mesh":
+        if kind == "mesh":
             outcome = evaluate_obj_text(case["obj_text"], **thresholds)
-        elif case["kind"] == "motion":
+        elif kind == "motion":
             outcome = evaluate_motion_dict(case["motion"], **thresholds)
+        elif kind == "ue5_transaction":
+            outcome = evaluate_ue5_transaction(case, base_dir=telemetry_dir)
         else:
-            raise ValueError(f"Unsupported case kind: {case['kind']}")
+            raise ValueError(f"Unsupported case kind: {kind}")
 
         expected_status = case["expected_status"]
         expected_codes = sorted(case.get("expected_failure_codes", []))
@@ -78,7 +95,7 @@ def main() -> int:
         results.append(
             {
                 "id": case["id"],
-                "kind": case["kind"],
+                "kind": kind,
                 "description": case.get("description", ""),
                 "expected_status": expected_status,
                 "expected_failure_codes": expected_codes,
@@ -91,7 +108,7 @@ def main() -> int:
 
         codes_str = ",".join(actual_codes) if actual_codes else "-"
         print(
-            f"{case['id']:<36} {case['kind']:<7} {expected_status:<6} "
+            f"{case['id']:<38} {kind:<15} {expected_status:<6} "
             f"{outcome['status']:<6} {str(assertion_ok):<5} {codes_str}"
         )
 
@@ -102,11 +119,12 @@ def main() -> int:
         "assertions_matched": matched_count,
         "assertions_failed": len(cases) - matched_count,
         "all_assertions_matched": matched_count == len(cases),
+        "observed_failure_taxonomy_count": len(failure_taxonomy),
         "results": results,
     }
     args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
-    print("-" * 100)
+    print("-" * 112)
     print(f"Summary: {matched_count}/{len(cases)} assertions matched. Telemetry saved to {args.report}")
 
     if args.strict and matched_count != len(cases):
